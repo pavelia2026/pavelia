@@ -75,6 +75,21 @@
       <div class="cat-grid" id="catGrid"></div>
     </section>
 
+    <section class="bespoke reveal" id="a-medida" hidden>
+      <div class="bespoke-art" id="bespokeArt"></div>
+      <div class="bespoke-text">
+        <p class="kicker" id="customKicker">Exclusivo PAVELIA</p>
+        <h2 id="customTitle">Crea una joya única</h2>
+        <p id="customIntro"></p>
+        <ol class="bespoke-steps">
+          <li><b>Elige</b> anillo, pulsera, cadena, dije o aretes.</li>
+          <li><b>Cuéntanos</b> tu idea: un nombre, tu empresa, una fecha.</li>
+          <li><b>Recibe</b> sugerencias y el boceto de tu joya.</li>
+        </ol>
+        <button class="btn btn-light" data-open-studio>Comenzar mi diseño</button>
+      </div>
+    </section>
+
     <section class="promos" id="promociones" hidden></section>
 
     <section class="section" id="destacados-wrap" hidden>
@@ -201,8 +216,72 @@
     </aside>
   </div>
 
+  <!-- Estudio de diseño a medida -->
+  <div class="studio" id="studio" hidden>
+    <header class="studio-head">
+      <div class="studio-brand"><span data-setting="storeName">PAVELIA</span><small>Joyas a medida</small></div>
+      <div class="studio-actions">
+        <button class="link-cta small" id="studioRestart" hidden>Nuevo diseño</button>
+        <button class="icon-btn" id="studioClose" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Paso 1: tipo de pieza -->
+    <section class="studio-pick" id="studioPick">
+      <p class="kicker">Paso 1</p>
+      <h2>¿Qué te gustaría crear?</h2>
+      <div class="pick-grid" id="pickGrid"></div>
+    </section>
+
+    <!-- Paso 2: conversación -->
+    <section class="studio-main" id="studioMain" hidden>
+      <aside class="studio-preview" id="studioPreview"></aside>
+      <div class="studio-chat">
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+        <div class="chat-suggest" id="chatSuggest"></div>
+        <form class="chat-form" id="chatForm">
+          <label class="chat-attach" title="Adjuntar logo o imagen de inspiración">
+            <input type="file" accept="image/png,image/jpeg,image/webp" id="chatFile" hidden>
+            <svg viewBox="0 0 24 24"><path d="M20 12.5 12.6 20a5 5 0 0 1-7.1-7.1l8-8a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.3-7.3"/></svg>
+          </label>
+          <div class="chat-input">
+            <div class="chat-file" id="chatFileTag" hidden></div>
+            <textarea id="chatText" rows="1" maxlength="1500" placeholder="Escribe tu idea…"></textarea>
+          </div>
+          <button class="chat-send" id="chatSend" aria-label="Enviar">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Solicitud -->
+    <div class="modal" id="requestModal" hidden>
+      <div class="modal-backdrop" data-close-request></div>
+      <form class="modal-card request-card" id="requestForm">
+        <button type="button" class="icon-btn modal-close" data-close-request aria-label="Cerrar">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <div id="requestBody">
+          <p class="kicker">Último paso</p>
+          <h3>Solicita tu joya</h3>
+          <p class="request-lead">Nuestro equipo revisará tu diseño y te contactará por WhatsApp con la cotización, el tiempo de entrega y los detalles finales.</p>
+          <label class="field"><span>Nombre</span><input name="name" required maxlength="80" autocomplete="name"></label>
+          <label class="field"><span>WhatsApp</span><input name="phone" required maxlength="40" type="tel" autocomplete="tel" placeholder="Con código de país"></label>
+          <label class="field"><span>Correo (opcional)</span><input name="email" type="email" maxlength="120" autocomplete="email"></label>
+          <label class="field"><span>Comentarios (opcional)</span><textarea name="notes" rows="3" maxlength="1500" placeholder="Fecha en que la necesitas, presupuesto, etc."></textarea></label>
+          <button class="btn btn-dark btn-block">Enviar solicitud</button>
+          <p class="small-note">Enviar la solicitud no tiene costo ni compromiso.</p>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden></div>
 
   <script src="/js/app.js"></script>
+  <script src="/js/studio.js"></script>
 </body>
 </html>

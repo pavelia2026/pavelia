@@ -7,6 +7,7 @@ const multer = require('multer');
 const crypto = require('crypto');
 const path = require('path');
 const { store } = require('./storage');
+const designer = require('./designer');
 
 const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || 'pavelia2026';
 const SESSION_HOURS = 12;
@@ -108,7 +109,7 @@ function tooManyAttempts(ip) {
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', true);
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' })); // las fotos de logo del diseñador viajan aquí
 
 function promoIsLive(p) {
   if (!p.active) return false;
@@ -124,7 +125,71 @@ app.get('/api/public', asyncH(async (req, res) => {
     categories: [...db.categories].sort((a, b) => (a.order || 0) - (b.order || 0)),
     products: db.products.filter(p => p.visible !== false),
     promotions: db.promotions.filter(promoIsLive),
+    custom: { enabled: db.settings.customEnabled !== false && designer.available() },
   });
+}));
+
+/* ---------- Joyas a medida (diseñadora con Claude) ---------- */
+// Las solicitudes tienen datos de clientes: se guardan aparte, en un archivo privado
+const readRequests = async () => (await store.readPrivate('requests')) || [];
+const hits = new Map();
+function limited(key, max, windowMs) {
+  const now = Date.now();
+  const list = (hits.get(key) || []).filter(t => now - t < windowMs);
+  if (list.length >= max) return true;
+  list.push(now); hits.set(key, list);
+  return false;
+}
+
+app.post('/api/design/chat', asyncH(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (limited('chat:' + req.ip, 40, 3600_000)) return res.status(429).json({ error: 'Has enviado muchos mensajes. Intenta de nuevo en un rato.' });
+  const db = await getDb();
+  if (db.settings.customEnabled === false) return res.status(403).json({ error: 'Las joyas a medida no están disponibles por ahora.' });
+  try {
+    res.json(await designer.chat(db.settings, req.body && req.body.history));
+  } catch (err) {
+    res.status(err.status || 400).json({ error: err.message });
+  }
+}));
+
+const clip = (v, n) => String(v ?? '').slice(0, n);
+app.post('/api/design/request', asyncH(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (limited('req:' + req.ip, 6, 3600_000)) return res.status(429).json({ error: 'Ya enviaste varias solicitudes. Te contactaremos pronto.' });
+  const b = req.body || {};
+  const name = clip(b.name, 80).trim(), phone = clip(b.phone, 40).trim();
+  if (!name || phone.replace(/\D/g, '').length < 7) return res.status(400).json({ error: 'Escribe tu nombre y un número de WhatsApp válido.' });
+  const p = b.proposal && typeof b.proposal === 'object' ? b.proposal : null;
+  let imageUrl = '';
+  if (b.image && b.image.data && ['image/jpeg', 'image/png', 'image/webp'].includes(b.image.mediaType)) {
+    const buf = Buffer.from(String(b.image.data), 'base64');
+    if (buf.length < 3_000_000) imageUrl = await store.saveImage(buf, b.image.mediaType, { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' }[b.image.mediaType]);
+  }
+  const request = {
+    id: newId(),
+    createdAt: new Date().toISOString(),
+    status: 'nuevo',
+    name, phone,
+    email: clip(b.email, 120).trim(),
+    notes: clip(b.notes, 1500),
+    pieceType: clip(b.pieceType, 60),
+    proposal: p && {
+      title: clip(p.title, 160), summary: clip(p.summary, 1200), pieceType: clip(p.pieceType, 80),
+      metal: clip(p.metal, 160), size: clip(p.size, 160), stones: clip(p.stones, 300),
+      engraving: clip(p.engraving, 300), finish: clip(p.finish, 160),
+      details: (Array.isArray(p.details) ? p.details : []).slice(0, 12).map(x => clip(x, 300)),
+      svg: designer.safeSvg(p.svg),
+    },
+    image: imageUrl,
+    transcript: (Array.isArray(b.transcript) ? b.transcript : []).slice(-60)
+      .map(m => ({ role: m && m.role === 'assistant' ? 'assistant' : 'user', text: clip(m && m.text, 2000) })),
+    adminNotes: '',
+  };
+  const requests = await readRequests();
+  requests.unshift(request);
+  await store.writePrivate('requests', requests.slice(0, 500));
+  res.json({ ok: true, id: request.id });
 }));
 
 app.post('/api/login', asyncH(async (req, res) => {
@@ -158,7 +223,23 @@ admin.use(asyncH(async (req, res, next) => {
 admin.get('/data', asyncH(async (req, res) => {
   const db = await getDb({ fresh: true });
   const auth = await getAuth();
-  res.json({ ...db, usingDefaultPassword: !auth.passwordHash });
+  res.json({ ...db, requests: await readRequests(), usingDefaultPassword: !auth.passwordHash, designerReady: designer.available() });
+}));
+
+admin.put('/requests/:id', asyncH(async (req, res) => {
+  const requests = await readRequests();
+  const item = requests.find(r => r.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'No encontrado' });
+  const b = req.body || {};
+  if (['nuevo', 'contactado', 'cotizado', 'en_produccion', 'entregado', 'cancelado'].includes(b.status)) item.status = b.status;
+  if (b.adminNotes !== undefined) item.adminNotes = clip(b.adminNotes, 3000);
+  await store.writePrivate('requests', requests);
+  res.json(item);
+}));
+admin.delete('/requests/:id', asyncH(async (req, res) => {
+  const requests = await readRequests();
+  await store.writePrivate('requests', requests.filter(r => r.id !== req.params.id));
+  res.json({ ok: true });
 }));
 
 const FIELDS = {

@@ -72,14 +72,15 @@
   $('#logout').addEventListener('click', async () => { await api('/api/logout', { method: 'POST' }); showLogin(); });
 
   /* ---------- Navegación ---------- */
-  const TITLES = { dashboard: 'Inicio', products: 'Productos', promotions: 'Promociones', categories: 'Categorías', settings: 'Mi página', account: 'Contraseña' };
+  const TITLES = { requests: 'Joyas a medida', dashboard: 'Inicio', products: 'Productos', promotions: 'Promociones', categories: 'Categorías', settings: 'Mi página', account: 'Contraseña' };
   function go(v) {
     view = v;
     document.querySelectorAll('.menu button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
     $('#viewTitle').textContent = TITLES[v];
     $('#sidebar').classList.remove('open');
     $('#topActions').innerHTML = '';
-    ({ dashboard, products, promotions, categories, settings, account })[v]();
+    updateBadge();
+    ({ dashboard, products, promotions, categories, settings, account, requests })[v]();
     window.scrollTo(0, 0);
   }
   $('.menu').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.view); });
@@ -99,8 +100,10 @@
     const out = D.products.filter(p => p.available === false).length;
     $('#content').innerHTML = `
       ${D.usingDefaultPassword ? `<div class="alert"><p>🔒 Estás usando la contraseña inicial. Te recomendamos cambiarla.</p><button class="btn btn-primary" data-go="account">Cambiar contraseña</button></div>` : ''}
+      ${!D.designerReady ? `<div class="alert"><p>✧ La diseñadora de joyas a medida aún no está activa: falta la clave de Claude (ANTHROPIC_API_KEY) en Vercel. Mira el archivo README para activarla.</p></div>` : ''}
       ${!D.settings.whatsapp ? `<div class="alert"><p>📱 Agrega tu número de WhatsApp para que tus clientes puedan hacerte pedidos.</p><button class="btn btn-primary" data-go="settings">Agregar WhatsApp</button></div>` : ''}
       <div class="stats">
+        <div class="stat" data-go="requests"><b>${newRequests()}</b><span>Solicitudes a medida nuevas</span></div>
         <div class="stat" data-go="products"><b>${visible}</b><span>Productos publicados</span></div>
         <div class="stat" data-go="promotions"><b>${live}</b><span>Promociones activas</span></div>
         <div class="stat" data-go="categories"><b>${D.categories.length}</b><span>Categorías</span></div>
@@ -430,6 +433,11 @@
     [{ key: 'service2Title', label: 'Servicio 2', placeholder: 'Empaque de regalo' }, { key: 'service2Text', label: 'Detalle' }],
     [{ key: 'service3Title', label: 'Servicio 3', placeholder: 'Atención personalizada' }, { key: 'service3Text', label: 'Detalle' }],
     [{ key: 'service4Title', label: 'Servicio 4', placeholder: 'Calidad garantizada' }, { key: 'service4Text', label: 'Detalle', hint: 'Deja el nombre vacío para ocultar un servicio.' }],
+    'Joyas a medida (diseñadora con inteligencia artificial)',
+    { switches: [{ key: 'customEnabled', label: 'Mostrar "Crea tu joya" en la página' }] },
+    [{ key: 'customKicker', label: 'Texto pequeño', placeholder: 'Exclusivo PAVELIA' }, { key: 'customTitle', label: 'Título', placeholder: 'Crea una joya única' }],
+    { key: 'customIntro', label: 'Texto de presentación', type: 'textarea' },
+    { key: 'customGuide', label: 'Información para la diseñadora', type: 'textarea', placeholder: 'Ej: Trabajamos plata 925, oro 10k, 14k y 18k y oro rosa. Piedras: circonias, zafiros, esmeraldas. Grabado láser incluido. Anillos personalizados desde $150 en plata y desde $600 en oro. Entrega en 2 a 3 semanas.', hint: 'Lo que la diseñadora debe saber: materiales que trabajas, piedras, servicios, rangos de precio de referencia y tiempos de entrega. Si no escribes precios, nunca los menciona.' },
     'Sobre nosotros',
     { key: 'aboutTitle', label: 'Título' },
     { key: 'aboutText', label: 'Texto', type: 'textarea' },
@@ -458,6 +466,88 @@
       catch (err) { toast(err.message, true); }
       btn.disabled = false;
     });
+  }
+
+  /* ---------- Joyas a medida ---------- */
+  const STATUS = {
+    nuevo: ['Nuevo', 'gold'], contactado: ['Contactado', ''], cotizado: ['Cotizado', ''],
+    en_produccion: ['En producción', 'on'], entregado: ['Entregado', 'on'], cancelado: ['Cancelado', 'off'],
+  };
+  const newRequests = () => (D.requests || []).filter(r => r.status === 'nuevo').length;
+  function updateBadge() {
+    const n = D ? newRequests() : 0;
+    $('#reqBadge').hidden = !n; $('#reqBadge').textContent = n;
+  }
+  const svgSrc = svg => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  const waTo = (phone, text) => `https://wa.me/${String(phone).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+  let reqFilter = 'todos';
+
+  function requests() {
+    const all = D.requests || [];
+    const list = all.filter(r => reqFilter === 'todos' || r.status === reqFilter);
+    $('#content').innerHTML = `
+      <p class="hint" style="margin-bottom:14px">Aquí llegan los diseños que tus clientes crean con la diseñadora en "Crea tu joya". Contáctalos por WhatsApp y cambia el estado a medida que avanzas.</p>
+      <div class="list-tools"><select id="rf">
+        <option value="todos">Todas (${all.length})</option>
+        ${Object.entries(STATUS).map(([k, [l]]) => `<option value="${k}" ${k === reqFilter ? 'selected' : ''}>${l} (${all.filter(r => r.status === k).length})</option>`).join('')}
+      </select></div>
+      ${list.length ? `<div class="items">${list.map(r => `
+        <div class="item" data-id="${esc(r.id)}">
+          <div class="thumb" style="${r.proposal && r.proposal.svg ? `background-image:url('${svgSrc(r.proposal.svg)}')` : ''}">${r.proposal && r.proposal.svg ? '' : '✧'}</div>
+          <div>
+            <div class="item-title">${esc(r.proposal ? r.proposal.title : r.pieceType)} · ${esc(r.name)}</div>
+            <div class="item-sub">
+              <span class="pill ${STATUS[r.status] ? STATUS[r.status][1] : ''}">${STATUS[r.status] ? STATUS[r.status][0] : esc(r.status)}</span>
+              <span>${esc(r.pieceType)}</span>
+              <span>${new Date(r.createdAt).toLocaleDateString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+          </div>
+          <div class="item-actions"><a class="btn btn-ghost" data-stop href="${esc(waTo(r.phone, `Hola ${r.name}, te escribimos de ${D.settings.storeName || 'PAVELIA'} por tu diseño "${r.proposal ? r.proposal.title : r.pieceType}".`))}" target="_blank" rel="noopener">WhatsApp</a></div>
+        </div>`).join('')}</div>`
+      : `<div class="empty-state"><h3>${all.length ? 'No hay solicitudes con ese estado' : 'Aún no hay solicitudes'}</h3><p>Cuando un cliente diseñe su joya y la solicite, aparecerá aquí.</p></div>`}`;
+    $('#rf').addEventListener('change', e => { reqFilter = e.target.value; requests(); });
+    document.querySelectorAll('.item').forEach(row => row.addEventListener('click', e => {
+      if (e.target.closest('[data-stop]')) return;
+      openRequest(all.find(r => r.id === row.dataset.id));
+    }));
+  }
+
+  function openRequest(r) {
+    const p = r.proposal;
+    const spec = p ? [['Pieza', p.pieceType], ['Metal', p.metal], ['Medida', p.size], ['Piedras', p.stones], ['Grabado', p.engraving], ['Acabado', p.finish]].filter(([, v]) => v) : [];
+    $('#modalTitle').textContent = p ? p.title : `${r.pieceType} a medida`;
+    $('#modalBody').innerHTML = `<div class="form">
+      ${p && p.svg ? `<img class="req-sketch" src="${svgSrc(p.svg)}" alt="Boceto">` : ''}
+      ${p ? `<p>${esc(p.summary)}</p><dl class="req-specs">${spec.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+        ${p.details && p.details.length ? `<ul class="req-details">${p.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}` : '<p class="hint">El cliente envió la solicitud antes de recibir una propuesta. Revisa la conversación.</p>'}
+      ${r.image ? `<div class="field"><span>Imagen del cliente (logo / inspiración)</span><a href="${esc(r.image)}" target="_blank" rel="noopener"><img class="req-logo" src="${esc(r.image)}" alt=""></a></div>` : ''}
+      <h3 class="group-title">Cliente</h3>
+      <dl class="req-specs"><dt>Nombre</dt><dd>${esc(r.name)}</dd><dt>WhatsApp</dt><dd><a href="${esc(waTo(r.phone, `Hola ${r.name}, te escribimos de ${D.settings.storeName || 'PAVELIA'} por tu diseño.`))}" target="_blank" rel="noopener">${esc(r.phone)} ↗</a></dd>
+        ${r.email ? `<dt>Correo</dt><dd><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></dd>` : ''}
+        ${r.notes ? `<dt>Comentarios</dt><dd>${esc(r.notes)}</dd>` : ''}</dl>
+      <div class="row">
+        <label class="field"><span>Estado</span><select name="status">${Object.entries(STATUS).map(([k, [l]]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <span></span>
+      </div>
+      <label class="field"><span>Notas internas</span><textarea name="adminNotes" placeholder="Precio cotizado, anticipo, fecha de entrega…">${esc(r.adminNotes || '')}</textarea><small>Solo tú ves estas notas.</small></label>
+      <details class="req-chat"><summary>Ver conversación con la diseñadora (${(r.transcript || []).length} mensajes)</summary>
+        ${(r.transcript || []).map(m => `<p class="${m.role}"><b>${m.role === 'user' ? esc(r.name) : 'Diseñadora'}:</b> ${esc(m.text)}</p>`).join('')}
+      </details>
+    </div>`;
+    $('#modalDelete').hidden = false;
+    $('#modalDelete').onclick = async () => {
+      if (!confirm('¿Eliminar esta solicitud?')) return;
+      try { await api(`/api/admin/requests/${r.id}`, { method: 'DELETE' }); D.requests = D.requests.filter(x => x !== r); closeModal(); toast('Eliminada'); go('requests'); }
+      catch (err) { toast(err.message, true); }
+    };
+    $('#modalForm').onsubmit = async e => {
+      e.preventDefault();
+      try {
+        Object.assign(r, await api(`/api/admin/requests/${r.id}`, { method: 'PUT', body: { status: e.target.status.value, adminNotes: e.target.adminNotes.value } }));
+        closeModal(); toast('Guardado ✓'); go('requests');
+      } catch (err) { toast(err.message, true); }
+    };
+    $('#modal').hidden = false;
   }
 
   /* ---------- Contraseña ---------- */

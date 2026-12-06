@@ -29,7 +29,12 @@
     "service3Title": "Atención personalizada",
     "service3Text": "Te asesoramos por WhatsApp",
     "service4Title": "Calidad garantizada",
-    "service4Text": "Piezas seleccionadas"
+    "service4Text": "Piezas seleccionadas",
+    "customEnabled": true,
+    "customKicker": "Exclusivo PAVELIA",
+    "customTitle": "Crea una joya única",
+    "customIntro": "Diseña con nosotros una pieza que solo tú tendrás: un anillo con el nombre de tu empresa, un dije con iniciales, una pulsera para un momento especial. Nuestra diseñadora te guía paso a paso y te muestra un boceto de tu joya.",
+    "customGuide": ""
   },
   "categories": [
     {

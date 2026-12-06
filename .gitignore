@@ -5,3 +5,4 @@ data/secret.key
 uploads/*
 !uploads/.gitkeep
 .env
+data/requests.json

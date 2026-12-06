@@ -7,6 +7,7 @@
   let S = {};
   let products = [], categories = [], promotions = [];
   let activeCat = 'all';
+  let custom = { enabled: false };
   let bag = JSON.parse(localStorage.getItem('pavelia_bag') || '[]');
 
   /* ---------- Ilustraciones de joyas (se usan mientras no haya fotos) ---------- */
@@ -75,7 +76,9 @@
   async function load() {
     const data = await (await fetch('/api/public')).json();
     S = data.settings; products = data.products; categories = data.categories; promotions = data.promotions;
-    renderSettings(); renderNav(); renderServices(); renderCategories(); renderPromos();
+    custom = data.custom || { enabled: false };
+    window.PAVELIA = { settings: S, ART, esc, toast, waLink, waNumber };
+    renderSettings(); renderBespoke(); renderNav(); renderServices(); renderCategories(); renderPromos();
     renderTabs(); renderProducts(); renderFeatured(); renderBag(); observeReveal();
   }
 
@@ -158,10 +161,21 @@
     $('#pdPerks').innerHTML = list.map(s => `<li>${esc(s.t)}${s.d ? ` · ${esc(s.d)}` : ''}</li>`).join('');
   }
 
+  /* ---------- Joyas a medida ---------- */
+  function renderBespoke() {
+    $('#a-medida').hidden = !custom.enabled;
+    if (!custom.enabled) return;
+    $('#customKicker').textContent = S.customKicker || '';
+    $('#customTitle').textContent = S.customTitle || 'Crea una joya única';
+    $('#customIntro').textContent = S.customIntro || '';
+    $('#bespokeArt').innerHTML = `<div class="bespoke-sketch">${ART.ring}</div>`;
+  }
+
   /* ---------- Menú ---------- */
   const usedCategories = () => categories.filter(c => products.some(p => p.categoryId === c.id));
   function renderNav() {
     const links = usedCategories().map(c => `<a href="#coleccion" data-cat="${esc(c.id)}">${esc(c.name)}</a>`);
+    if (custom.enabled) links.push('<a href="#a-medida">A medida</a>');
     if (promotions.length) links.push('<a href="#promociones" class="nav-sale">Promociones</a>');
     links.push('<a href="#nosotros">La casa</a>', '<a href="#contacto">Contacto</a>');
     $('#nav').innerHTML = `<a href="#coleccion" data-cat="all">Colección</a>` + links.join('');

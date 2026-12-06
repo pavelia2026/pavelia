@@ -11,7 +11,9 @@ const USE_BLOB = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_
 const SEED_FILE = path.join(__dirname, 'data', 'seed.json');
 const seed = () => JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
 const DB_PATH = 'pavelia/db.json';
-const AUTH_PREFIX = 'pavelia/auth-';
+// Archivos privados (contraseña, solicitudes de clientes): nombre con sufijo aleatorio imposible de adivinar
+const privatePrefix = name => `pavelia/private-${name}-`;
+const LEGACY_AUTH_PREFIX = 'pavelia/auth-';
 
 /* ---------- Vercel Blob ---------- */
 function blobStore() {
@@ -46,18 +48,20 @@ function blobStore() {
         });
       } catch (err) { throw friendly(err); }
     },
-    // La contraseña se guarda en un archivo con nombre aleatorio imposible de adivinar
-    async readAuth() {
-      const { blobs } = await blob.list({ prefix: AUTH_PREFIX });
+    async readPrivate(name) {
+      let { blobs } = await blob.list({ prefix: privatePrefix(name) });
+      // La contraseña de la versión anterior se guardaba con otro nombre
+      if (!blobs.length && name === 'auth') ({ blobs } = await blob.list({ prefix: LEGACY_AUTH_PREFIX }));
       if (!blobs.length) return null;
       blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
       const text = await readText(blobs[0].url);
       return text ? JSON.parse(text) : null;
     },
-    async writeAuth(auth) {
-      const { blobs } = await blob.list({ prefix: AUTH_PREFIX });
+    async writePrivate(name, data) {
+      const { blobs } = await blob.list({ prefix: privatePrefix(name) });
+      if (name === 'auth') blobs.push(...(await blob.list({ prefix: LEGACY_AUTH_PREFIX })).blobs);
       try {
-        await blob.put(AUTH_PREFIX + 'data.json', JSON.stringify(auth), {
+        await blob.put(privatePrefix(name) + 'data.json', JSON.stringify(data), {
           access: 'public', addRandomSuffix: true, contentType: 'application/json', cacheControlMaxAge: 60,
         });
       } catch (err) { throw friendly(err); }
@@ -79,7 +83,6 @@ function fileStore() {
   const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
   const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, 'uploads');
   const DB_FILE = path.join(DATA_DIR, 'db.json');
-  const AUTH_FILE = path.join(DATA_DIR, 'auth.json');
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const write = (file, data) => {
@@ -90,8 +93,11 @@ function fileStore() {
     uploadDir: UPLOAD_DIR,
     async readDb() { return fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : seed(); },
     async writeDb(db) { write(DB_FILE, db); },
-    async readAuth() { return fs.existsSync(AUTH_FILE) ? JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8')) : null; },
-    async writeAuth(auth) { write(AUTH_FILE, auth); },
+    async readPrivate(name) {
+      const file = path.join(DATA_DIR, `${name}.json`);
+      return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+    },
+    async writePrivate(name, data) { write(path.join(DATA_DIR, `${name}.json`), data); },
     async saveImage(buffer, mimetype, ext) {
       const name = `${Date.now()}-${crypto.randomBytes(5).toString('hex')}${ext}`;
       fs.writeFileSync(path.join(UPLOAD_DIR, name), buffer);
@@ -105,8 +111,10 @@ function missingBlobStore() {
   const fail = async () => {
     throw new Error('Falta conectar el almacenamiento: en Vercel abre tu proyecto → Storage → Create → Blob (Public) y conéctalo. Luego haz Redeploy.');
   };
-  return { readDb: async () => seed(), readAuth: async () => null, writeDb: fail, writeAuth: fail, saveImage: fail };
+  return { readDb: async () => seed(), readPrivate: async () => null, writeDb: fail, writePrivate: fail, saveImage: fail };
 }
 
 const store = USE_BLOB ? blobStore() : process.env.VERCEL ? missingBlobStore() : fileStore();
+store.readAuth = () => store.readPrivate('auth');
+store.writeAuth = data => store.writePrivate('auth', data);
 module.exports = { USE_BLOB, store };
