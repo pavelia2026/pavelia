@@ -1,5 +1,6 @@
 node_modules/
 data/db.json
+data/auth.json
 data/secret.key
 uploads/*
 !uploads/.gitkeep

@@ -39,21 +39,23 @@ Luego abre:
 | **Mi página** | Nombre/logo, barra de anuncio, portada, "Sobre nosotros", WhatsApp, teléfono, correo, dirección, horario, redes y moneda. |
 | **Contraseña** | Cambiar la contraseña del administrador. |
 
-## Dónde se guarda la información
+## Publicarla en Vercel (gratis)
 
-- Datos (productos, promociones, textos): `data/db.json` (se crea solo a partir de `data/seed.json`).
+1. En [vercel.com](https://vercel.com) → **Add New → Project** → importa el repositorio
+   `pavelia` de GitHub. No cambies nada de la configuración (ya viene en `vercel.json`) → **Deploy**.
+2. Dentro del proyecto ve a **Storage → Create → Blob**, elige acceso **Public**
+   y conéctalo al proyecto (marca Production, Preview y Development).
+3. Ve a **Deployments**, abre los tres puntos del último y elige **Redeploy**.
+4. Entra a `https://TU-PROYECTO.vercel.app/admin` con la contraseña `pavelia2026`
+   y **cámbiala** de inmediato.
+
+Los productos, promociones, textos y fotos quedan guardados en Vercel Blob.
+Los cambios del panel se ven en la tienda en unos 10 segundos.
+
+Opcional: en **Settings → Environment Variables** puedes crear `ADMIN_PASSWORD`
+para usar otra contraseña inicial.
+
+## Dónde se guarda la información (en tu computadora)
+
+- Datos: `data/db.json` y contraseña en `data/auth.json` (se crean solos).
 - Fotos subidas: carpeta `uploads/`.
-
-Haz copia de seguridad de esas dos cosas de vez en cuando.
-
-## Publicarla en internet
-
-Se puede subir a cualquier servicio que ejecute Node.js (Render, Railway, un VPS, etc.):
-
-- Comando de inicio: `npm start`
-- Variables opcionales:
-  - `PORT` — puerto (lo pone el servicio automáticamente).
-  - `ADMIN_PASSWORD` — contraseña inicial distinta a la de ejemplo.
-  - `DATA_DIR` y `UPLOAD_DIR` — carpetas donde guardar datos y fotos. **Importante:** en
-    servicios como Render o Railway apúntalas a un *disco persistente*; si no, los cambios
-    se borran cada vez que el servicio se reinicia.

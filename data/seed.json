@@ -23,19 +23,98 @@
     "footerText": "Gracias por elegirnos."
   },
   "categories": [
-    { "id": "anillos", "name": "Anillos", "order": 1 },
-    { "id": "collares", "name": "Collares", "order": 2 },
-    { "id": "aretes", "name": "Aretes", "order": 3 },
-    { "id": "pulseras", "name": "Pulseras", "order": 4 }
+    {
+      "id": "anillos",
+      "name": "Anillos",
+      "order": 1
+    },
+    {
+      "id": "collares",
+      "name": "Collares",
+      "order": 2
+    },
+    {
+      "id": "aretes",
+      "name": "Aretes",
+      "order": 3
+    },
+    {
+      "id": "pulseras",
+      "name": "Pulseras",
+      "order": 4
+    }
   ],
   "products": [
-    { "id": "p1", "name": "Anillo Solitario Aurora", "description": "Anillo delicado con piedra central brillante. Ideal para regalar.", "price": 120, "salePrice": 95, "categoryId": "anillos", "images": [], "material": "Plata 925", "featured": true, "available": true, "visible": true, "createdAt": "2026-12-01T00:00:00.000Z" },
-    { "id": "p2", "name": "Collar Luna", "description": "Cadena fina con dije de media luna.", "price": 85, "salePrice": null, "categoryId": "collares", "images": [], "material": "Baño de oro 18k", "featured": true, "available": true, "visible": true, "createdAt": "2026-12-01T00:00:00.000Z" },
-    { "id": "p3", "name": "Aretes Perla Clásica", "description": "Aretes de perla para el día a día o una ocasión especial.", "price": 60, "salePrice": null, "categoryId": "aretes", "images": [], "material": "Plata 925 y perla", "featured": false, "available": true, "visible": true, "createdAt": "2026-12-01T00:00:00.000Z" },
-    { "id": "p4", "name": "Pulsera Eslabones", "description": "Pulsera de eslabones finos, ajustable.", "price": 70, "salePrice": 55, "categoryId": "pulseras", "images": [], "material": "Acero quirúrgico dorado", "featured": true, "available": true, "visible": true, "createdAt": "2026-12-01T00:00:00.000Z" }
+    {
+      "id": "p1",
+      "name": "Anillo Solitario Aurora",
+      "description": "Anillo delicado con piedra central brillante. Ideal para regalar.",
+      "price": 120,
+      "salePrice": 95,
+      "categoryId": "anillos",
+      "images": [],
+      "material": "Plata 925",
+      "featured": true,
+      "available": true,
+      "visible": true,
+      "createdAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "p2",
+      "name": "Collar Luna",
+      "description": "Cadena fina con dije de media luna.",
+      "price": 85,
+      "salePrice": null,
+      "categoryId": "collares",
+      "images": [],
+      "material": "Baño de oro 18k",
+      "featured": true,
+      "available": true,
+      "visible": true,
+      "createdAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "p3",
+      "name": "Aretes Perla Clásica",
+      "description": "Aretes de perla para el día a día o una ocasión especial.",
+      "price": 60,
+      "salePrice": null,
+      "categoryId": "aretes",
+      "images": [],
+      "material": "Plata 925 y perla",
+      "featured": false,
+      "available": true,
+      "visible": true,
+      "createdAt": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "p4",
+      "name": "Pulsera Eslabones",
+      "description": "Pulsera de eslabones finos, ajustable.",
+      "price": 70,
+      "salePrice": 55,
+      "categoryId": "pulseras",
+      "images": [],
+      "material": "Acero quirúrgico dorado",
+      "featured": true,
+      "available": true,
+      "visible": true,
+      "createdAt": "2026-12-01T00:00:00.000Z"
+    }
   ],
   "promotions": [
-    { "id": "promo1", "title": "Temporada de regalos", "description": "Hasta 20% de descuento en piezas seleccionadas. Incluye empaque de regalo.", "image": "", "badge": "-20%", "code": "REGALO20", "startDate": "", "endDate": "", "active": true, "categoryId": "", "createdAt": "2026-12-01T00:00:00.000Z" }
-  ],
-  "auth": {}
+    {
+      "id": "promo1",
+      "title": "Temporada de regalos",
+      "description": "Hasta 20% de descuento en piezas seleccionadas. Incluye empaque de regalo.",
+      "image": "",
+      "badge": "-20%",
+      "code": "REGALO20",
+      "startDate": "",
+      "endDate": "",
+      "active": true,
+      "categoryId": "",
+      "createdAt": "2026-12-01T00:00:00.000Z"
+    }
+  ]
 }

@@ -27,7 +27,25 @@
   const today = () => new Date().toISOString().slice(0, 10);
   const fmtDate = d => d ? new Date(d + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
-  async function uploadFile(file) {
+  // Achica las fotos grandes antes de subirlas (máx. 1800 px) para que la página cargue rápido
+  async function shrink(file) {
+    if (file.type === 'image/gif' || !window.createImageBitmap) return file;
+    let bmp;
+    try { bmp = await createImageBitmap(file); } catch { return file; }
+    const MAX = 1800;
+    const scale = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 900 * 1024) return file;
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+    return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  }
+
+  async function uploadFile(original) {
+    const file = await shrink(original);
     const fd = new FormData(); fd.append('image', file);
     const r = await api('/api/admin/upload', { method: 'POST', body: fd });
     return r.url;
