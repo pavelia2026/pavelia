@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Administración · PAVELIA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%231c1a17'/><text x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23c9a46a' text-anchor='middle'>P</text></svg>">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <!-- Inicio de sesión -->
+  <section class="login" id="login" hidden>
+    <form class="login-card" id="loginForm">
+      <div class="brand"><span>PAVELIA</span><small>Administración</small></div>
+      <label>Contraseña
+        <input type="password" name="password" autocomplete="current-password" required autofocus>
+      </label>
+      <button class="btn btn-primary btn-block">Entrar</button>
+      <p class="error" id="loginError" hidden></p>
+    </form>
+  </section>
+
+  <!-- Panel -->
+  <div class="app" id="app" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span>PAVELIA</span><small>Administración</small></div>
+      <nav class="menu">
+        <button data-view="dashboard" class="active"><i>◇</i> Inicio</button>
+        <button data-view="products"><i>◈</i> Productos</button>
+        <button data-view="promotions"><i>✦</i> Promociones</button>
+        <button data-view="categories"><i>▤</i> Categorías</button>
+        <button data-view="settings"><i>✎</i> Mi página</button>
+        <button data-view="account"><i>⚿</i> Contraseña</button>
+      </nav>
+      <div class="sidebar-foot">
+        <a href="/" target="_blank" class="btn btn-ghost btn-block">Ver mi página ↗</a>
+        <button class="btn btn-link btn-block" id="logout">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="hamburger" id="hamburger" aria-label="Menú">☰</button>
+        <h1 id="viewTitle">Inicio</h1>
+        <div class="topbar-actions" id="topActions"></div>
+      </header>
+      <div class="content" id="content"></div>
+    </main>
+  </div>
+
+  <!-- Ventana de edición -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <form class="modal-card" id="modalForm" novalidate>
+      <header class="modal-head">
+        <h2 id="modalTitle"></h2>
+        <button type="button" class="x" data-close aria-label="Cerrar">×</button>
+      </header>
+      <div class="modal-body" id="modalBody"></div>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-danger-ghost" id="modalDelete" hidden>Eliminar</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </footer>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>
