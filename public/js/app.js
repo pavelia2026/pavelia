@@ -73,11 +73,26 @@
   }
 
   /* ---------- Carga ---------- */
+  // Muestra al instante la última versión guardada y luego actualiza con la del servidor
   async function load() {
-    const data = await (await fetch('/api/public')).json();
+    let cached = null;
+    try { cached = localStorage.getItem('pavelia_cache'); if (cached) apply(JSON.parse(cached)); } catch { cached = null; }
+    try {
+      const res = await fetch('/api/public');
+      if (!res.ok) throw new Error();
+      const text = await res.text();
+      if (text !== cached) {
+        apply(JSON.parse(text));
+        try { localStorage.setItem('pavelia_cache', text); } catch { /* sin espacio */ }
+      }
+    } catch {
+      if (!cached) toast('No se pudo cargar la tienda. Revisa tu conexión y recarga la página.');
+    }
+  }
+  function apply(data) {
     S = data.settings; products = data.products; categories = data.categories; promotions = data.promotions;
     custom = data.custom || { enabled: false };
-    window.PAVELIA = { settings: S, ART, esc, toast, waLink, waNumber };
+    window.PAVELIA = { settings: S, custom, ART, esc, toast, waLink, waNumber };
     renderSettings(); renderBespoke(); renderNav(); renderServices(); renderCategories(); renderPromos();
     renderTabs(); renderProducts(); renderFeatured(); renderBag(); observeReveal();
   }
@@ -101,7 +116,7 @@
     $('#heroButton').textContent = S.heroButton || 'Descubrir';
     const hero = $('#inicio'), hm = $('#heroMedia');
     if (safeUrl(S.heroImage)) {
-      hm.innerHTML = `<img src="${esc(S.heroImage)}" alt="">`; hm.classList.add('has-img');
+      hm.innerHTML = `<img src="${esc(S.heroImage)}" alt="" fetchpriority="high">`; hm.classList.add('has-img');
       hero.classList.add('on-image'); hero.classList.remove('dark-text');
     } else {
       hm.innerHTML = `<div class="hero-art">${ART.ring.replace('<svg ', '<svg aria-hidden="true" ')}</div>`; hm.classList.remove('has-img');
@@ -157,7 +172,7 @@
     const list = services();
     $('#services').hidden = !list.length;
     $('#services').innerHTML = list.map(s => `<div class="service">${ICON[s.icon]}<div><b>${esc(s.t)}</b><span>${esc(s.d || '')}</span></div></div>`).join('');
-    $('#services').style.gridTemplateColumns = window.innerWidth > 1080 ? `repeat(${list.length}, 1fr)` : '';
+    $('#services').style.setProperty('--n', list.length || 4);
     $('#pdPerks').innerHTML = list.map(s => `<li>${esc(s.t)}${s.d ? ` · ${esc(s.d)}` : ''}</li>`).join('');
   }
 
@@ -178,7 +193,7 @@
     if (custom.enabled) links.push('<a href="#a-medida">A medida</a>');
     if (promotions.length) links.push('<a href="#promociones" class="nav-sale">Promociones</a>');
     links.push('<a href="#nosotros">La casa</a>', '<a href="#contacto">Contacto</a>');
-    $('#nav').innerHTML = `<a href="#coleccion" data-cat="all">Colección</a>` + links.join('');
+    $('#nav').innerHTML = `<button class="icon-btn nav-close" aria-label="Cerrar menú"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><a href="#coleccion" data-cat="all">Colección</a>` + links.join('');
     $('#footerCats').innerHTML = [`<li><a href="#coleccion" data-cat="all">Toda la colección</a></li>`]
       .concat(usedCategories().map(c => `<li><a href="#coleccion" data-cat="${esc(c.id)}">${esc(c.name)}</a></li>`)).join('');
   }
@@ -189,7 +204,9 @@
     $('#nav').classList.remove('open');
   });
   $('#menuBtn').addEventListener('click', e => { e.stopPropagation(); $('#nav').classList.toggle('open'); });
-  document.addEventListener('click', e => { if (!e.target.closest('#nav') && !e.target.closest('#menuBtn')) $('#nav').classList.remove('open'); });
+  document.addEventListener('click', e => {
+    if (e.target.closest('.nav-close') || e.target.closest('#nav a') || (!e.target.closest('#nav') && !e.target.closest('#menuBtn'))) $('#nav').classList.remove('open');
+  });
   $('#searchBtn').addEventListener('click', () => {
     $('#coleccion').scrollIntoView({ behavior: 'smooth' });
     setTimeout(() => $('#search').focus({ preventScroll: true }), 500);
@@ -255,9 +272,9 @@
     const label = out ? '<span class="card-label">Agotado</span>'
       : onSale(p) ? `<span class="card-label sale">-${Math.round((1 - p.salePrice / p.price) * 100)}%</span>` : '';
     return `
-      <article class="card reveal${out ? ' out' : ''}" data-id="${esc(p.id)}">
+      <article class="card reveal${out ? ' out' : ''}" data-id="${esc(p.id)}" tabindex="0" aria-label="${esc(p.name)}">
         <div class="card-media">
-          ${imgs[0] ? `<img src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy">` : productArt(p)}
+          ${imgs[0] ? `<img src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : productArt(p)}
           ${imgs[1] ? `<img class="img-2" src="${esc(imgs[1])}" alt="" loading="lazy">` : ''}
           ${label}
           ${!out ? '<button class="card-quick" data-add>Agregar a mi bolsa</button>' : ''}
@@ -301,6 +318,10 @@
     const p = products.find(x => x.id === card.dataset.id); if (!p) return;
     if (e.target.closest('[data-add]')) { addToBag(p.id); return; }
     openProduct(p);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('card')) e.target.click();
   });
 
   /* ---------- Aparición suave ---------- */
@@ -352,7 +373,8 @@
     saveBag(); toast('Agregado a tu bolsa');
   }
   function renderBag() {
-    bag = bag.filter(i => products.some(p => p.id === i.id));
+    // Quita de la bolsa piezas que ya no existen o se agotaron
+    bag = bag.filter(i => products.some(p => p.id === i.id && p.available !== false));
     const count = bag.reduce((s, i) => s + i.qty, 0);
     $('#bagCount').textContent = count; $('#bagCount').hidden = !count;
     let total = 0;
@@ -391,5 +413,5 @@
     window.open(waLink(`Hola ${S.storeName || 'PAVELIA'}, quiero hacer este pedido:\n\n${lines.join('\n')}\n\nTotal: ${money(total)}`), '_blank');
   });
 
-  load().catch(() => toast('No se pudo cargar la tienda. Recarga la página.'));
+  load();
 })();

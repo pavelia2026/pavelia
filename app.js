@@ -50,15 +50,22 @@ async function saveDb(db) {
 
 /* ---------- Contraseña y sesión ---------- */
 let authCache = null;
+let authLoading = null;
 async function getAuth({ fresh = false } = {}) {
   if (!fresh && authCache && Date.now() - authCache.at < 60_000) return authCache.auth;
-  let auth = await store.readAuth();
-  if (!auth || !auth.secret) {
-    auth = { ...(auth || {}), secret: crypto.randomBytes(32).toString('hex'), version: (auth && auth.version) || 0 };
-    await store.writeAuth(auth);
+  if (!authLoading) {
+    authLoading = (async () => {
+      let auth = await store.readAuth();
+      if (!auth || !auth.secret) {
+        await store.writeAuth({ ...(auth || {}), secret: crypto.randomBytes(32).toString('hex'), version: (auth && auth.version) || 0 });
+        // Si otra visita creó su clave al mismo tiempo, todas usamos la más reciente
+        auth = await store.readAuth();
+      }
+      authCache = { auth, at: Date.now() };
+      return auth;
+    })().finally(() => { authLoading = null; });
   }
-  authCache = { auth, at: Date.now() };
-  return auth;
+  return authLoading;
 }
 
 function hashPassword(password) {
@@ -111,27 +118,53 @@ app.disable('x-powered-by');
 app.set('trust proxy', true);
 app.use(express.json({ limit: '4mb' })); // las fotos de logo del diseñador viajan aquí
 
-function promoIsLive(p) {
+// Fecha de hoy en la zona horaria de la tienda (las promociones empiezan y terminan a medianoche local)
+function storeToday(tz) {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'America/Bogota' }).format(new Date()); }
+  catch { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date()); }
+}
+function promoIsLive(p, tz) {
   if (!p.active) return false;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = storeToday(tz);
   return !(p.startDate && today < p.startDate) && !(p.endDate && today > p.endDate);
 }
 
 app.get('/api/public', asyncH(async (req, res) => {
   const db = await getDb();
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10, stale-while-revalidate=60');
+  const { customGuide, ...publicSettings } = db.settings; // las notas internas para la diseñadora no se publican
   res.json({
-    settings: db.settings,
+    settings: publicSettings,
     categories: [...db.categories].sort((a, b) => (a.order || 0) - (b.order || 0)),
     products: db.products.filter(p => p.visible !== false),
-    promotions: db.promotions.filter(promoIsLive),
+    promotions: db.promotions.filter(p => promoIsLive(p, db.settings.timezone)),
     custom: { enabled: db.settings.customEnabled !== false && designer.available() },
   });
 }));
 
 /* ---------- Joyas a medida (diseñadora con Claude) ---------- */
 // Las solicitudes tienen datos de clientes: se guardan aparte, en un archivo privado
-const readRequests = async () => (await store.readPrivate('requests')) || [];
+// El nombre del archivo incluye una clave secreta, así nadie puede adivinarlo
+const requestsKey = async () => 'requests-' + crypto.createHmac('sha256', (await getAuth()).secret).update('requests').digest('hex').slice(0, 32);
+const itemsOf = data => (Array.isArray(data) ? data : (data && data.items) || []);
+async function loadRequests() {
+  const { data, etag } = await store.readVersioned(await requestsKey());
+  if (data) return { items: itemsOf(data), etag };
+  // Solicitudes guardadas con la versión anterior
+  return { items: itemsOf(await store.readPrivate('requests')), etag: null };
+}
+const readRequests = async () => (await loadRequests()).items;
+// Guarda cambios sin perder solicitudes si dos personas escriben al mismo tiempo
+async function updateRequests(mutate) {
+  const key = await requestsKey();
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { items, etag } = await loadRequests();
+    const result = mutate(items);
+    if (await store.writeVersioned(key, { items: items.slice(0, 500) }, etag)) return result;
+    await new Promise(r => setTimeout(r, 50 + Math.random() * 250 * (attempt + 1)));
+  }
+  throw new Error('No se pudo guardar. Intenta de nuevo.');
+}
 const hits = new Map();
 function limited(key, max, windowMs) {
   const now = Date.now();
@@ -186,9 +219,7 @@ app.post('/api/design/request', asyncH(async (req, res) => {
       .map(m => ({ role: m && m.role === 'assistant' ? 'assistant' : 'user', text: clip(m && m.text, 2000) })),
     adminNotes: '',
   };
-  const requests = await readRequests();
-  requests.unshift(request);
-  await store.writePrivate('requests', requests.slice(0, 500));
+  await updateRequests(items => { if (!items.some(r => r.id === request.id)) items.unshift(request); });
   res.json({ ok: true, id: request.id });
 }));
 
@@ -227,18 +258,22 @@ admin.get('/data', asyncH(async (req, res) => {
 }));
 
 admin.put('/requests/:id', asyncH(async (req, res) => {
-  const requests = await readRequests();
-  const item = requests.find(r => r.id === req.params.id);
-  if (!item) return res.status(404).json({ error: 'No encontrado' });
   const b = req.body || {};
-  if (['nuevo', 'contactado', 'cotizado', 'en_produccion', 'entregado', 'cancelado'].includes(b.status)) item.status = b.status;
-  if (b.adminNotes !== undefined) item.adminNotes = clip(b.adminNotes, 3000);
-  await store.writePrivate('requests', requests);
+  const item = await updateRequests(items => {
+    const it = items.find(r => r.id === req.params.id);
+    if (!it) return null;
+    if (['nuevo', 'contactado', 'cotizado', 'en_produccion', 'entregado', 'cancelado'].includes(b.status)) it.status = b.status;
+    if (b.adminNotes !== undefined) it.adminNotes = clip(b.adminNotes, 3000);
+    return it;
+  });
+  if (!item) return res.status(404).json({ error: 'No encontrado' });
   res.json(item);
 }));
 admin.delete('/requests/:id', asyncH(async (req, res) => {
-  const requests = await readRequests();
-  await store.writePrivate('requests', requests.filter(r => r.id !== req.params.id));
+  await updateRequests(items => {
+    const i = items.findIndex(r => r.id === req.params.id);
+    if (i >= 0) items.splice(i, 1);
+  });
   res.json({ ok: true });
 }));
 
@@ -329,8 +364,9 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'No encontrado' }));
 
 // Errores: mensaje claro en lugar de una pantalla rota
 app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({ error: (err && err.message) || 'Error del servidor' });
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: status >= 500 ? (err.message || 'Error del servidor') : 'Solicitud no válida' });
 });
 
 module.exports = app;

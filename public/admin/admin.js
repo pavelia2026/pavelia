@@ -24,15 +24,14 @@
   }
   const money = n => `${D.settings.currency || '$'}${(Number(n) || 0).toLocaleString('es', { maximumFractionDigits: 2 })}`;
   const catName = id => (D.categories.find(c => c.id === id) || {}).name || 'Sin categoría';
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: D.settings.timezone || 'America/Bogota' }).format(new Date()); } catch { return new Date().toLocaleDateString('en-CA'); } };
   const fmtDate = d => d ? new Date(d + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
   // Achica las fotos grandes antes de subirlas (máx. 1800 px) para que la página cargue rápido
-  async function shrink(file) {
+  async function shrink(file, MAX = 1800) {
     if (file.type === 'image/gif' || !window.createImageBitmap) return file;
     let bmp;
     try { bmp = await createImageBitmap(file); } catch { return file; }
-    const MAX = 1800;
     const scale = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
     if (scale === 1 && file.size < 900 * 1024) return file;
     const c = document.createElement('canvas');
@@ -44,8 +43,8 @@
     return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
   }
 
-  async function uploadFile(original) {
-    const file = await shrink(original);
+  async function uploadFile(original, max) {
+    const file = await shrink(original, max);
     const fd = new FormData(); fd.append('image', file);
     const r = await api('/api/admin/upload', { method: 'POST', body: fd });
     return r.url;
@@ -182,7 +181,7 @@
         if (!files.length) return;
         toast('Subiendo imagen…');
         for (const f of files) {
-          try { const url = await uploadFile(f); multi ? state[key].push(url) : (state[key] = [url]); render(); }
+          try { const url = await uploadFile(f, multi ? 1400 : /^(hero|about)/.test(key) ? 2200 : 1800); multi ? state[key].push(url) : (state[key] = [url]); render(); }
           catch (err) { toast(err.message, true); }
         }
         toast('Imagen lista ✓');
@@ -451,6 +450,12 @@
     'Redes sociales',
     [{ key: 'instagram', label: 'Instagram', placeholder: '@pavelia' }, { key: 'facebook', label: 'Facebook', placeholder: 'pavelia o enlace' }],
     [{ key: 'tiktok', label: 'TikTok', placeholder: '@pavelia' }, { key: 'currency', label: 'Símbolo de moneda', placeholder: '$', hint: 'Ej: $, S/, Q, €, Bs' }],
+    { key: 'timezone', label: 'País / zona horaria', type: 'select', hint: 'Sirve para que las promociones empiecen y terminen a la medianoche de tu país.', options: [
+      ['America/Mexico_City', 'México'], ['America/Guatemala', 'Guatemala, Honduras, El Salvador, Nicaragua, Costa Rica'], ['America/Panama', 'Panamá'],
+      ['America/Bogota', 'Colombia, Perú, Ecuador'], ['America/Caracas', 'Venezuela, Bolivia, Puerto Rico'], ['America/Santo_Domingo', 'República Dominicana'],
+      ['America/Santiago', 'Chile'], ['America/Asuncion', 'Paraguay'], ['America/Argentina/Buenos_Aires', 'Argentina'], ['America/Montevideo', 'Uruguay'],
+      ['America/Sao_Paulo', 'Brasil (São Paulo)'], ['America/New_York', 'Estados Unidos (Este)'], ['America/Los_Angeles', 'Estados Unidos (Pacífico)'], ['Europe/Madrid', 'España'],
+    ].map(([value, label]) => ({ value, label })) },
     { key: 'footerText', label: 'Texto del pie de página' },
   ];
   function settings() {

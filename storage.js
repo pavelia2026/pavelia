@@ -67,6 +67,27 @@ function blobStore() {
       } catch (err) { throw friendly(err); }
       if (blobs.length) await blob.del(blobs.map(b => b.url));
     },
+    // Archivo con control de versiones: solo se guarda si nadie lo cambió desde que lo leímos
+    async readVersioned(key) {
+      const r = await blob.get(`pavelia/private-${key}.json`, { access: 'public', useCache: false }).catch(err => {
+        if (err instanceof blob.BlobNotFoundError) return null;
+        throw err;
+      });
+      if (!r || r.statusCode !== 200) return { data: null, etag: null };
+      return { data: JSON.parse(await new Response(r.stream).text()), etag: r.blob.etag };
+    },
+    async writeVersioned(key, data, etag) {
+      try {
+        await blob.put(`pavelia/private-${key}.json`, JSON.stringify(data), {
+          access: 'public', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 60,
+          ...(etag ? { ifMatch: etag } : { allowOverwrite: false }),
+        });
+        return true;
+      } catch (err) {
+        if (err instanceof blob.BlobPreconditionFailedError || /exist|precondition/i.test(String(err && err.message))) return false;
+        throw friendly(err);
+      }
+    },
     async saveImage(buffer, mimetype, ext) {
       try {
         const r = await blob.put(`pavelia/fotos/${Date.now()}${ext}`, buffer, {
@@ -98,6 +119,12 @@ function fileStore() {
       return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     },
     async writePrivate(name, data) { write(path.join(DATA_DIR, `${name}.json`), data); },
+    // En la computadora hay un solo proceso: leer y guardar no se cruzan
+    async readVersioned(key) {
+      const file = path.join(DATA_DIR, 'requests.json');
+      return { data: fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null, etag: 'local' };
+    },
+    async writeVersioned(key, data) { write(path.join(DATA_DIR, 'requests.json'), data); return true; },
     async saveImage(buffer, mimetype, ext) {
       const name = `${Date.now()}-${crypto.randomBytes(5).toString('hex')}${ext}`;
       fs.writeFileSync(path.join(UPLOAD_DIR, name), buffer);
@@ -111,7 +138,7 @@ function missingBlobStore() {
   const fail = async () => {
     throw new Error('Falta conectar el almacenamiento: en Vercel abre tu proyecto → Storage → Create → Blob (Public) y conéctalo. Luego haz Redeploy.');
   };
-  return { readDb: async () => seed(), readPrivate: async () => null, writeDb: fail, writePrivate: fail, saveImage: fail };
+  return { readDb: async () => seed(), readPrivate: async () => null, readVersioned: async () => ({ data: null, etag: null }), writeDb: fail, writePrivate: fail, writeVersioned: fail, saveImage: fail };
 }
 
 const store = USE_BLOB ? blobStore() : process.env.VERCEL ? missingBlobStore() : fileStore();

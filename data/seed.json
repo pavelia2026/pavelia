@@ -34,7 +34,8 @@
     "customKicker": "Exclusivo PAVELIA",
     "customTitle": "Crea una joya única",
     "customIntro": "Diseña con nosotros una pieza que solo tú tendrás: un anillo con el nombre de tu empresa, un dije con iniciales, una pulsera para un momento especial. Nuestra diseñadora te guía paso a paso y te muestra un boceto de tu joya.",
-    "customGuide": ""
+    "customGuide": "",
+    "timezone": "America/Bogota"
   },
   "categories": [
     {

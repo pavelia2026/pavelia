@@ -49,8 +49,9 @@
     $('#studio').hidden = true;
     document.body.style.overflow = '';
   }
+  const enabled = () => !!(P().custom && P().custom.enabled);
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-open-studio]')) { e.preventDefault(); open(); }
+    if (e.target.closest('[data-open-studio]')) { e.preventDefault(); if (enabled()) open(); }
   });
   $('#studioClose').addEventListener('click', close);
   $('#studioRestart').addEventListener('click', () => {
@@ -62,7 +63,10 @@
       if (!$('#requestModal').hidden) $('#requestModal').hidden = true; else close();
     }
   });
-  if (location.hash === '#disenar') setTimeout(open, 300);
+  if (location.hash === '#disenar') {
+    const wait = setInterval(() => { if (window.PAVELIA) { clearInterval(wait); if (enabled()) open(); } }, 200);
+    setTimeout(() => clearInterval(wait), 8000);
+  }
 
   /* ---------- Paso 1 ---------- */
   function renderPick() {
@@ -213,6 +217,7 @@
   $('#chatFile').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
+    if (state.messages.filter(m => m.image && m.image.data).length >= 2) return toast('Puedes adjuntar hasta 2 imágenes por diseño.');
     try { pendingImage = await shrink(f); renderFileTag(); $('#chatText').focus(); }
     catch { toast('No se pudo leer esa imagen. Prueba con JPG o PNG.'); }
   });
