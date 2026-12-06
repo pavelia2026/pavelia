@@ -7,118 +7,149 @@
   <meta name="description" content="PAVELIA Joyería — anillos, collares, aretes y pulseras.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%231c1a17'/><text x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23c9a46a' text-anchor='middle'>P</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23111'/><text x='32' y='46' font-family='Didot,Bodoni,Georgia,serif' font-size='40' fill='%23fff' text-anchor='middle'>P</text></svg>">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
+  <!-- Degradados compartidos para las ilustraciones -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f6e7bf"/><stop offset=".3" stop-color="#d2ae62"/>
+        <stop offset=".55" stop-color="#8e6c2c"/><stop offset=".78" stop-color="#ead39a"/><stop offset="1" stop-color="#b08a43"/>
+      </linearGradient>
+      <linearGradient id="gGem" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e4eaee"/><stop offset="1" stop-color="#b9c3ca"/>
+      </linearGradient>
+      <radialGradient id="gShadow"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    </defs>
+  </svg>
+
   <div class="announcement" id="announcement" hidden></div>
 
   <header class="header" id="header">
-    <div class="container header-inner">
-      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menú">
-        <svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
-      </button>
-      <a href="#inicio" class="logo" aria-label="PAVELIA inicio">
+    <div class="header-main">
+      <div class="header-side">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menú">
+          <svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+        </button>
+        <button class="icon-btn" id="searchBtn" aria-label="Buscar">
+          <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+        </button>
+      </div>
+      <a href="#" class="logo" aria-label="Inicio">
         <span class="logo-name" data-setting="storeName">PAVELIA</span>
         <span class="logo-tag" data-setting="tagline">Joyería</span>
       </a>
-      <nav class="nav" id="nav">
-        <a href="#inicio">Inicio</a>
-        <a href="#coleccion">Colección</a>
-        <a href="#promociones" id="navPromos">Promociones</a>
-        <a href="#nosotros">Nosotros</a>
-        <a href="#contacto">Contacto</a>
-      </nav>
-      <button class="icon-btn bag-btn" id="bagBtn" aria-label="Ver mi bolsa">
-        <svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-        <span class="bag-count" id="bagCount" hidden>0</span>
-      </button>
+      <div class="header-side right">
+        <a class="icon-btn" id="headerWhats" target="_blank" rel="noopener" aria-label="WhatsApp" hidden>
+          <svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.8z"/></svg>
+        </a>
+        <button class="icon-btn bag-btn" id="bagBtn" aria-label="Ver mi bolsa">
+          <svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+          <span class="bag-count" id="bagCount" hidden>0</span>
+        </button>
+      </div>
     </div>
+    <nav class="nav" id="nav"></nav>
   </header>
 
   <main>
     <section class="hero" id="inicio">
       <div class="hero-media" id="heroMedia"></div>
-      <div class="container hero-content">
-        <p class="eyebrow">Nueva colección</p>
-        <h1 id="heroTitle">Joyas que cuentan tu historia</h1>
+      <div class="hero-content">
+        <p class="kicker" id="heroKicker">Nueva colección</p>
+        <h1 id="heroTitle"></h1>
         <p class="hero-sub" id="heroSubtitle"></p>
-        <a href="#coleccion" class="btn btn-gold" id="heroButton">Ver colección</a>
+        <a href="#coleccion" class="link-cta" id="heroButton">Descubrir</a>
       </div>
     </section>
 
-    <section class="section promos" id="promociones" hidden>
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">No te lo pierdas</p>
-          <h2>Promociones</h2>
-        </div>
-        <div class="promo-grid" id="promoGrid"></div>
+    <section class="services" id="services"></section>
+
+    <section class="section" id="categorias-wrap" hidden>
+      <div class="section-head">
+        <h2>Compra por categoría</h2>
       </div>
+      <div class="cat-grid" id="catGrid"></div>
     </section>
+
+    <section class="promos" id="promociones" hidden></section>
 
     <section class="section" id="destacados-wrap" hidden>
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">Favoritos</p>
-          <h2>Destacados</h2>
-        </div>
-        <div class="product-grid" id="featuredGrid"></div>
+      <div class="section-head">
+        <h2>Lo más deseado</h2>
+        <a href="#coleccion" class="link-cta small">Ver todo</a>
       </div>
+      <div class="product-grid" id="featuredGrid"></div>
     </section>
 
-    <section class="section section-alt" id="coleccion">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">Tienda</p>
-          <h2>Nuestra colección</h2>
-        </div>
-        <div class="toolbar">
-          <div class="chips" id="chips"></div>
+    <section class="section" id="coleccion">
+      <div class="section-head">
+        <h2 id="collectionTitle">Toda la colección</h2>
+      </div>
+      <div class="toolbar">
+        <div class="tabs" id="tabs"></div>
+        <div class="toolbar-right">
           <label class="search">
-            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input type="search" id="search" placeholder="Buscar joyas…">
+            <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+            <input type="search" id="search" placeholder="Buscar">
           </label>
+          <select id="sort" aria-label="Ordenar">
+            <option value="featured">Destacados</option>
+            <option value="new">Novedades</option>
+            <option value="low">Precio: menor a mayor</option>
+            <option value="high">Precio: mayor a menor</option>
+          </select>
         </div>
-        <div class="product-grid" id="productGrid"></div>
-        <p class="empty" id="emptyMsg" hidden>No encontramos piezas con esa búsqueda.</p>
+      </div>
+      <p class="result-count" id="resultCount"></p>
+      <div class="product-grid" id="productGrid"></div>
+      <p class="empty" id="emptyMsg" hidden></p>
+    </section>
+
+    <section class="about" id="nosotros">
+      <div class="about-media" id="aboutMedia"></div>
+      <div class="about-text">
+        <p class="kicker">La casa</p>
+        <h2 id="aboutTitle"></h2>
+        <p id="aboutText"></p>
       </div>
     </section>
 
-    <section class="section about" id="nosotros">
-      <div class="container about-inner">
-        <div class="about-media" id="aboutMedia"></div>
-        <div class="about-text">
-          <p class="eyebrow">Nuestra esencia</p>
-          <h2 id="aboutTitle">Sobre PAVELIA</h2>
-          <p id="aboutText"></p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-dark" id="contacto">
-      <div class="container contact-inner">
-        <div>
-          <p class="eyebrow">Hablemos</p>
-          <h2>Contacto</h2>
-          <p class="contact-lead">Escríbenos para pedidos, tallas, pedidos personalizados o cualquier duda.</p>
-          <a class="btn btn-gold" id="contactWhats" target="_blank" rel="noopener" hidden>Escríbenos por WhatsApp</a>
-        </div>
-        <ul class="contact-list" id="contactList"></ul>
-      </div>
+    <section class="contact" id="contacto">
+      <p class="kicker">Atención personalizada</p>
+      <h2>Estamos para ayudarte</h2>
+      <p class="contact-lead">Tallas, pedidos especiales, regalos o cualquier duda: escríbenos y te asesoramos.</p>
+      <a class="btn btn-dark" id="contactWhats" target="_blank" rel="noopener" hidden>Escríbenos por WhatsApp</a>
+      <ul class="contact-list" id="contactList"></ul>
     </section>
   </main>
 
   <footer class="footer">
-    <div class="container footer-inner">
-      <div class="logo logo-light">
-        <span class="logo-name" data-setting="storeName">PAVELIA</span>
-        <span class="logo-tag" data-setting="tagline">Joyería</span>
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="logo logo-light">
+          <span class="logo-name" data-setting="storeName">PAVELIA</span>
+          <span class="logo-tag" data-setting="tagline">Joyería</span>
+        </div>
+        <p id="footerText"></p>
       </div>
-      <div class="socials" id="socials"></div>
-      <p class="footer-note"><span id="footerText"></span> © <span id="year"></span> <span data-setting="storeName">PAVELIA</span></p>
+      <div class="footer-col">
+        <h4>Tienda</h4>
+        <ul id="footerCats"></ul>
+      </div>
+      <div class="footer-col">
+        <h4>Atención al cliente</h4>
+        <ul id="footerHelp"></ul>
+      </div>
+      <div class="footer-col">
+        <h4>Síguenos</h4>
+        <div class="socials" id="socials"></div>
+      </div>
     </div>
+    <div class="footer-bottom">© <span id="year"></span> <span data-setting="storeName">PAVELIA</span>. Todos los derechos reservados.</div>
   </footer>
 
   <a class="whats-float" id="whatsFloat" target="_blank" rel="noopener" aria-label="WhatsApp" hidden>
@@ -137,15 +168,16 @@
         <div class="pd-thumbs" id="pdThumbs"></div>
       </div>
       <div class="pd-info">
-        <p class="eyebrow" id="pdCategory"></p>
+        <p class="kicker" id="pdCategory"></p>
         <h3 id="pdName"></h3>
         <div class="price" id="pdPrice"></div>
         <p class="pd-material" id="pdMaterial"></p>
         <p class="pd-desc" id="pdDesc"></p>
         <div class="pd-actions">
-          <button class="btn btn-dark" id="pdAdd">Agregar a mi bolsa</button>
-          <a class="btn btn-outline" id="pdWhats" target="_blank" rel="noopener">Preguntar por WhatsApp</a>
+          <button class="btn btn-dark btn-block" id="pdAdd">Agregar a mi bolsa</button>
+          <a class="btn btn-outline btn-block" id="pdWhats" target="_blank" rel="noopener">Consultar por WhatsApp</a>
         </div>
+        <ul class="pd-perks" id="pdPerks"></ul>
       </div>
     </div>
   </div>
@@ -163,8 +195,8 @@
       <div class="drawer-body" id="bagItems"></div>
       <div class="drawer-foot">
         <div class="bag-total"><span>Total</span><strong id="bagTotal">$0</strong></div>
-        <button class="btn btn-gold btn-block" id="checkout">Hacer pedido por WhatsApp</button>
-        <p class="small-note">Te confirmaremos disponibilidad, envío y forma de pago por WhatsApp.</p>
+        <button class="btn btn-dark btn-block" id="checkout">Finalizar pedido por WhatsApp</button>
+        <p class="small-note">Te confirmaremos disponibilidad, envío y forma de pago.</p>
       </div>
     </aside>
   </div>

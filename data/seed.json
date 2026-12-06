@@ -2,13 +2,14 @@
   "settings": {
     "storeName": "PAVELIA",
     "tagline": "Joyería",
-    "announcement": "Envíos a todo el país · Pregunta por nuestras promociones",
-    "heroTitle": "Joyas que cuentan tu historia",
-    "heroSubtitle": "Piezas delicadas, hechas para brillar contigo todos los días.",
-    "heroButton": "Ver colección",
+    "announcement": "Envío gratis en pedidos seleccionados · Empaque de regalo incluido",
+    "heroKicker": "Nueva colección",
+    "heroTitle": "El brillo de lo esencial",
+    "heroSubtitle": "Joyas finas creadas para acompañarte en cada momento que importa.",
+    "heroButton": "Descubrir la colección",
     "heroImage": "",
-    "aboutTitle": "Sobre PAVELIA",
-    "aboutText": "En PAVELIA creemos que una joya es más que un accesorio: es un recuerdo, un regalo, una forma de expresarte. Seleccionamos cada pieza con cuidado para que encuentres algo especial para ti o para alguien que quieres.",
+    "aboutTitle": "Detalles que perduran",
+    "aboutText": "En PAVELIA creemos que una joya es mucho más que un accesorio: es un recuerdo, un regalo, una forma de expresarte.\n\nSeleccionamos cada pieza con cuidado, por su calidad y su diseño, para que encuentres algo especial para ti o para quien más quieres.",
     "aboutImage": "",
     "whatsapp": "",
     "whatsappMessage": "Hola PAVELIA, me interesa:",
@@ -20,28 +21,40 @@
     "address": "",
     "hours": "Lunes a sábado · 9:00 a 19:00",
     "currency": "$",
-    "footerText": "Gracias por elegirnos."
+    "footerText": "Joyería fina seleccionada con cuidado, para regalar y para regalarte.",
+    "service1Title": "Envío seguro",
+    "service1Text": "A todo el país",
+    "service2Title": "Empaque de regalo",
+    "service2Text": "En cada pedido",
+    "service3Title": "Atención personalizada",
+    "service3Text": "Te asesoramos por WhatsApp",
+    "service4Title": "Calidad garantizada",
+    "service4Text": "Piezas seleccionadas"
   },
   "categories": [
     {
       "id": "anillos",
       "name": "Anillos",
-      "order": 1
+      "order": 1,
+      "image": ""
     },
     {
       "id": "collares",
       "name": "Collares",
-      "order": 2
+      "order": 2,
+      "image": ""
     },
     {
       "id": "aretes",
       "name": "Aretes",
-      "order": 3
+      "order": 3,
+      "image": ""
     },
     {
       "id": "pulseras",
       "name": "Pulseras",
-      "order": 4
+      "order": 4,
+      "image": ""
     }
   ],
   "products": [

@@ -16,10 +16,29 @@ const newId = () => crypto.randomBytes(6).toString('hex');
 const asyncH = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 /* ---------- Datos con caché corta ---------- */
+// Agrega campos nuevos (de versiones nuevas de la página) a datos guardados antes
+const SEED = require('./data/seed.json');
+// Textos de ejemplo de la primera versión: si nadie los cambió, se usan los nuevos
+const OLD_DEFAULTS = {
+  announcement: 'Envíos a todo el país · Pregunta por nuestras promociones',
+  heroTitle: 'Joyas que cuentan tu historia',
+  heroSubtitle: 'Piezas delicadas, hechas para brillar contigo todos los días.',
+  heroButton: 'Ver colección',
+  aboutTitle: 'Sobre PAVELIA',
+  footerText: 'Gracias por elegirnos.',
+};
+function withDefaults(db) {
+  db.settings = { ...SEED.settings, ...(db.settings || {}) };
+  for (const [k, v] of Object.entries(OLD_DEFAULTS)) if (db.settings[k] === v) db.settings[k] = SEED.settings[k];
+  if (/^En PAVELIA creemos que una joya es más que un accesorio/.test(db.settings.aboutText || '')) db.settings.aboutText = SEED.settings.aboutText;
+  for (const k of ['categories', 'products', 'promotions']) if (!Array.isArray(db[k])) db[k] = [];
+  return db;
+}
+
 let dbCache = null;
 async function getDb({ fresh = false } = {}) {
   if (!fresh && dbCache && Date.now() - dbCache.at < 10_000) return dbCache.db;
-  const db = await store.readDb();
+  const db = withDefaults(await store.readDb());
   dbCache = { db, at: Date.now() };
   return db;
 }
@@ -145,7 +164,7 @@ admin.get('/data', asyncH(async (req, res) => {
 const FIELDS = {
   products: ['name', 'description', 'price', 'salePrice', 'categoryId', 'images', 'material', 'featured', 'available', 'visible'],
   promotions: ['title', 'description', 'image', 'badge', 'code', 'startDate', 'endDate', 'active', 'categoryId'],
-  categories: ['name', 'order'],
+  categories: ['name', 'order', 'image'],
 };
 function clean(collection, body) {
   const out = {};
