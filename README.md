@@ -83,6 +83,20 @@ Mientras no exista la clave, la sección no aparece en la tienda.
 menos de 0.50 USD. Para evitar abusos hay un límite de 20 mensajes por diseño y de
 40 mensajes por hora por persona. Puedes ver el gasto en platform.claude.com → Usage.
 
+## Taller e inventario
+
+En el panel, la sección **Taller e inventario** controla la materia prima hasta la joya terminada:
+
+- **Materia prima**: cada compra (oro, plata, piedras, insumos) queda como un **lote** con código (L-0001), peso, pureza, costo, proveedor, factura, ubicación y fotos. Etiqueta con código de barras para imprimir.
+- **Fundición o aleación**: por ejemplo, 750 g de oro 24k + 250 g de liga = oro 18k. Calcula la merma y crea el lote nuevo con su costo.
+- **Órdenes de taller** (OP-0001): el material que se entrega al artesano, los pesajes por etapa, lo que devuelve y, al terminar, la **merma** (en gramos, %, metal fino y dinero), el metal recuperado y el costo de la joya. Avisa si la merma pasa del límite.
+- **Joyas en stock** (J-0001): cada joya muestra de qué lotes está hecha, cuánto se usó de cada uno y cuándo se compró. Se puede publicar en la tienda con un botón.
+- **Movimientos**: cada entrada, salida, devolución, merma y ajuste, con fecha y quién lo hizo. Se puede exportar a Excel.
+- **Conteo físico ciego** y **ajustes** con motivo obligatorio.
+- **Cámara inteligente**: al tomar fotos revisa la luz, la nitidez y los reflejos, se queda con la foto más nítida de una ráfaga y mejora la luz automáticamente.
+
+En **Precios y ajustes** pon el precio del gramo de oro y plata puros para ver el valor de tu inventario.
+
 ## Dónde se guarda la información (en tu computadora)
 
 - Datos: `data/db.json`, contraseña en `data/auth.json` y solicitudes a medida en `data/requests.json` (se crean solos).

@@ -135,10 +135,10 @@ function fileStore() {
     async writePrivate(name, data) { write(path.join(DATA_DIR, `${name}.json`), data); },
     // En la computadora hay un solo proceso: leer y guardar no se cruzan
     async readVersioned(key) {
-      const file = path.join(DATA_DIR, 'requests.json');
+      const file = path.join(DATA_DIR, key.split('-')[0] + '.json');
       return { data: fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null, etag: 'local' };
     },
-    async writeVersioned(key, data) { write(path.join(DATA_DIR, 'requests.json'), data); return true; },
+    async writeVersioned(key, data) { write(path.join(DATA_DIR, key.split('-')[0] + '.json'), data); return true; },
     async saveImage(buffer, mimetype, ext) {
       const name = `${Date.now()}-${crypto.randomBytes(5).toString('hex')}${ext}`;
       fs.writeFileSync(path.join(UPLOAD_DIR, name), buffer);

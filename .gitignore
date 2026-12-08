@@ -6,3 +6,4 @@ uploads/*
 !uploads/.gitkeep
 .env
 data/requests.json
+data/inventory.json

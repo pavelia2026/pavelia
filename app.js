@@ -370,6 +370,8 @@ admin.post('/upload', (req, res, next) => {
   });
 });
 
+require('./inventory').mount(admin, { store, asyncH, getDb, saveDb, getSecret: async () => (await getAuth()).secret });
+
 app.use('/api/admin', admin);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'No encontrado' }));
@@ -378,7 +380,7 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'No encontrado' }));
 app.use((err, req, res, next) => {
   const status = err.status || err.statusCode || 500;
   if (status >= 500) console.error(err);
-  res.status(status).json({ error: status >= 500 ? (err.message || 'Error del servidor') : 'Solicitud no válida' });
+  res.status(status).json({ error: status >= 500 ? (err.message || 'Error del servidor') : err.public ? err.message : 'Solicitud no válida' });
 });
 
 module.exports = app;

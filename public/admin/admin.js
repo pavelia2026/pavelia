@@ -14,7 +14,7 @@
   async function api(url, opts = {}) {
     const res = await fetch(url, {
       ...opts,
-      headers: opts.body instanceof FormData ? {} : { 'Content-Type': 'application/json' },
+      headers: { ...(opts.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'X-Pavelia-User': encodeURIComponent(localStorage.getItem('pav_user') || '') },
       body: opts.body && !(opts.body instanceof FormData) ? JSON.stringify(opts.body) : opts.body,
     });
     const data = await res.json().catch(() => ({}));
@@ -72,23 +72,26 @@
 
   /* ---------- Navegación ---------- */
   const TITLES = { requests: 'Joyas a medida', dashboard: 'Inicio', products: 'Productos', promotions: 'Promociones', categories: 'Categorías', settings: 'Mi página', account: 'Contraseña' };
+  const VIEWS = {};
   function go(v) {
+    if (!VIEWS[v]) v = 'dashboard';
     view = v;
+    if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
     document.querySelectorAll('.menu button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
     $('#viewTitle').textContent = TITLES[v];
     $('#sidebar').classList.remove('open');
     $('#topActions').innerHTML = '';
     updateBadge();
-    ({ dashboard, products, promotions, categories, settings, account, requests })[v]();
+    VIEWS[v]();
     window.scrollTo(0, 0);
   }
   $('.menu').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.view); });
   $('#hamburger').addEventListener('click', e => { e.stopPropagation(); $('#sidebar').classList.toggle('open'); });
   document.addEventListener('click', e => { if (!e.target.closest('#sidebar')) $('#sidebar').classList.remove('open'); });
 
-  function topButton(label, fn) {
+  function topButton(label, fn, cls = 'btn-gold', icon = '+') {
     const b = document.createElement('button');
-    b.className = 'btn btn-gold'; b.innerHTML = `+ <span>${label}</span>`; b.onclick = fn;
+    b.className = 'btn ' + cls; b.innerHTML = `${icon} <span>${label}</span>`; b.onclick = fn;
     $('#topActions').appendChild(b);
   }
 
@@ -172,7 +175,7 @@
             ${multi && i > 0 ? `<button type="button" class="mv" data-mv="${i}" title="Hacer principal">★</button>` : ''}
             <button type="button" class="rm" data-rm="${i}" title="Quitar">×</button>
           </div>`).join('') +
-          (multi || !state[key].length ? `<label class="img-add"><input type="file" accept="image/*" ${multi ? 'multiple' : ''} hidden><div><b>+</b>${multi ? 'Agregar fotos' : 'Subir imagen'}</div></label>` : '');
+          (multi || !state[key].length ? `<label class="img-add"><input type="file" accept="image/*" ${multi ? 'multiple' : ''} hidden><div><b>+</b>${multi ? 'Agregar fotos' : 'Subir imagen'}</div></label>${window.PavCamera ? '<button type="button" class="img-add img-cam" data-cam><div><b>◉</b>Tomar foto</div></button>' : ''}` : '');
         const input = box.querySelector('input[type=file]');
         if (input) input.onchange = () => add([...input.files]);
       };
@@ -187,6 +190,7 @@
         toast('Imagen lista ✓');
       };
       box.addEventListener('click', e => {
+        if (e.target.closest('[data-cam]')) return PavCamera.open({ title: 'Tomar foto' }).then(f => f && add([f]));
         const rm = e.target.closest('[data-rm]'); if (rm) { state[key].splice(+rm.dataset.rm, 1); render(); }
         const mv = e.target.closest('[data-mv]'); if (mv) { const [x] = state[key].splice(+mv.dataset.mv, 1); state[key].unshift(x); render(); }
       });
@@ -526,6 +530,7 @@
       ${p ? `<p>${esc(p.summary)}</p><dl class="req-specs">${spec.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
         ${p.details && p.details.length ? `<ul class="req-details">${p.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}` : '<p class="hint">El cliente envió la solicitud antes de recibir una propuesta. Revisa la conversación.</p>'}
       ${r.image ? `<div class="field"><span>Imagen del cliente (logo / inspiración)</span><a href="${esc(r.image)}" target="_blank" rel="noopener"><img class="req-logo" src="${esc(r.image)}" alt=""></a></div>` : ''}
+      ${window.PAV && PAV.newOrderFromRequest ? '<button type="button" class="btn btn-ghost" id="toOrder">⚒ Crear orden de taller con este diseño</button>' : ''}
       <h3 class="group-title">Cliente</h3>
       <dl class="req-specs"><dt>Nombre</dt><dd>${esc(r.name)}</dd><dt>WhatsApp</dt><dd><a href="${esc(waTo(r.phone, `Hola ${r.name}, te escribimos de ${D.settings.storeName || 'PAVELIA'} por tu diseño.`))}" target="_blank" rel="noopener">${esc(r.phone)} ↗</a></dd>
         ${r.email ? `<dt>Correo</dt><dd><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></dd>` : ''}
@@ -539,6 +544,8 @@
         ${(r.transcript || []).map(m => `<p class="${m.role}"><b>${m.role === 'user' ? esc(r.name) : 'Diseñadora'}:</b> ${esc(m.text)}</p>`).join('')}
       </details>
     </div>`;
+    const toOrder = $('#toOrder');
+    if (toOrder) toOrder.onclick = () => { closeModal(); go('inv-orders'); PAV.newOrderFromRequest(r.id); };
     $('#modalDelete').hidden = false;
     $('#modalDelete').onclick = async () => {
       if (!confirm('¿Eliminar esta solicitud?')) return;
@@ -572,6 +579,15 @@
       } catch (err) { toast(err.message, true); }
     });
   }
+
+  /* ---------- Conexión con otros módulos (inventario) ---------- */
+  Object.assign(VIEWS, { dashboard, products, promotions, categories, settings, account, requests });
+  window.PAV = {
+    $, esc, api, toast, money, today, fmtDate, uploadFile, mountImages, go, topButton,
+    get D() { return D; }, get view() { return view; },
+    register(name, title, fn) { VIEWS[name] = fn; TITLES[name] = title; },
+  };
+  if (location.hash.slice(1)) view = location.hash.slice(1);
 
   /* ---------- Arranque ---------- */
   api('/api/me').then(r => (r.loggedIn ? showApp() : showLogin())).catch(showLogin);

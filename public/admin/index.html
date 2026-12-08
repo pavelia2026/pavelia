@@ -29,11 +29,20 @@
     <aside class="sidebar" id="sidebar">
       <div class="brand"><span>PAVELIA</span><small>Administración</small></div>
       <nav class="menu">
+        <small class="menu-group">Tienda</small>
         <button data-view="dashboard" class="active"><i>◇</i> Inicio</button>
         <button data-view="products"><i>◈</i> Productos</button>
         <button data-view="requests"><i>✧</i> Joyas a medida <span class="badge" id="reqBadge" hidden></span></button>
         <button data-view="promotions"><i>✦</i> Promociones</button>
         <button data-view="categories"><i>▤</i> Categorías</button>
+        <small class="menu-group">Taller e inventario</small>
+        <button data-view="inv-home"><i>▦</i> Resumen del taller</button>
+        <button data-view="inv-lots"><i>⬡</i> Materia prima</button>
+        <button data-view="inv-orders"><i>⚒</i> Órdenes de taller <span class="badge" id="ordBadge" hidden></span></button>
+        <button data-view="inv-pieces"><i>◆</i> Joyas en stock</button>
+        <button data-view="inv-moves"><i>≡</i> Movimientos</button>
+        <button data-view="inv-settings"><i>⚖</i> Precios y ajustes</button>
+        <small class="menu-group">Configuración</small>
         <button data-view="settings"><i>✎</i> Mi página</button>
         <button data-view="account"><i>⚿</i> Contraseña</button>
       </nav>
@@ -72,6 +81,9 @@
   </div>
 
   <div class="toast" id="toast" hidden></div>
+  <div id="sheets"></div>
+  <script src="/admin/camera.js"></script>
   <script src="/admin/admin.js"></script>
+  <script src="/admin/inventory.js"></script>
 </body>
 </html>
