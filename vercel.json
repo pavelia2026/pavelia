@@ -5,7 +5,7 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "functions": {
-    "api/index.js": { "includeFiles": "{app.js,storage.js,designer.js,data/seed.json}", "maxDuration": 120 }
+    "api/index.js": { "includeFiles": "{app.js,storage.js,designer.js,inventory.js,data/seed.json}", "maxDuration": 120 }
   },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index?__path=:path*" },
