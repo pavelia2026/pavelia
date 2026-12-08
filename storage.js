@@ -18,35 +18,49 @@ const LEGACY_AUTH_PREFIX = 'pavelia/auth-';
 /* ---------- Vercel Blob ---------- */
 function blobStore() {
   const blob = require('@vercel/blob');
-  const friendly = err => {
-    const msg = String(err && err.message || err);
-    if (/private/i.test(msg) && /public/i.test(msg)) {
-      return new Error('Tu almacenamiento Blob de Vercel está configurado como privado. Crea uno "Public" y conéctalo al proyecto.');
+  // El almacenamiento puede ser "Public" o "Private": lo detectamos solo.
+  let access = /^(public|private)$/.test(process.env.BLOB_ACCESS || '') ? process.env.BLOB_ACCESS : null;
+  let detecting = null;
+  const isAccessError = err => /private|public|access/i.test(String(err && err.message || err));
+  async function tryGet(target, mode) {
+    try { return await blob.get(target, { access: mode, useCache: false }); }
+    catch (err) { if (err instanceof blob.BlobNotFoundError) return null; throw err; }
+  }
+  async function detect() {
+    if (access) return access;
+    if (!detecting) {
+      detecting = (async () => {
+        for (const mode of ['public', 'private']) {
+          const r = await tryGet(DB_PATH, mode).catch(() => null);
+          if (r && r.statusCode === 200) { r.stream.cancel().catch(() => {}); return (access = mode); }
+        }
+        // Almacenamiento vacío: probamos guardar un archivo pequeño
+        try {
+          await blob.put('pavelia/.tipo', 'ok', { access: 'public', allowOverwrite: true, addRandomSuffix: false });
+          return (access = 'public');
+        } catch (err) {
+          if (isAccessError(err)) return (access = 'private');
+          throw err;
+        }
+      })().finally(() => { detecting = null; });
     }
-    return err;
-  };
+    return detecting;
+  }
   const readText = async (target) => {
-    const r = await blob.get(target, { access: 'public', useCache: false });
+    const r = await tryGet(target, await detect());
     if (!r || r.statusCode !== 200) return null;
     return new Response(r.stream).text();
   };
   return {
     async readDb() {
-      try {
-        const text = await readText(DB_PATH);
-        return text ? JSON.parse(text) : seed();
-      } catch (err) {
-        if (err instanceof blob.BlobNotFoundError) return seed();
-        throw friendly(err);
-      }
+      const text = await readText(DB_PATH);
+      return text ? JSON.parse(text) : seed();
     },
     async writeDb(db) {
-      try {
-        await blob.put(DB_PATH, JSON.stringify(db), {
-          access: 'public', allowOverwrite: true, addRandomSuffix: false,
-          contentType: 'application/json', cacheControlMaxAge: 60,
-        });
-      } catch (err) { throw friendly(err); }
+      await blob.put(DB_PATH, JSON.stringify(db), {
+        access: await detect(), allowOverwrite: true, addRandomSuffix: false,
+        contentType: 'application/json', cacheControlMaxAge: 60,
+      });
     },
     async readPrivate(name) {
       let { blobs } = await blob.list({ prefix: privatePrefix(name) });
@@ -54,47 +68,47 @@ function blobStore() {
       if (!blobs.length && name === 'auth') ({ blobs } = await blob.list({ prefix: LEGACY_AUTH_PREFIX }));
       if (!blobs.length) return null;
       blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
-      const text = await readText(blobs[0].url);
+      const text = await readText(blobs[0].pathname);
       return text ? JSON.parse(text) : null;
     },
     async writePrivate(name, data) {
       const { blobs } = await blob.list({ prefix: privatePrefix(name) });
       if (name === 'auth') blobs.push(...(await blob.list({ prefix: LEGACY_AUTH_PREFIX })).blobs);
-      try {
-        await blob.put(privatePrefix(name) + 'data.json', JSON.stringify(data), {
-          access: 'public', addRandomSuffix: true, contentType: 'application/json', cacheControlMaxAge: 60,
-        });
-      } catch (err) { throw friendly(err); }
+      await blob.put(privatePrefix(name) + 'data.json', JSON.stringify(data), {
+        access: await detect(), addRandomSuffix: true, contentType: 'application/json', cacheControlMaxAge: 60,
+      });
       if (blobs.length) await blob.del(blobs.map(b => b.url));
     },
     // Archivo con control de versiones: solo se guarda si nadie lo cambió desde que lo leímos
     async readVersioned(key) {
-      const r = await blob.get(`pavelia/private-${key}.json`, { access: 'public', useCache: false }).catch(err => {
-        if (err instanceof blob.BlobNotFoundError) return null;
-        throw err;
-      });
+      const r = await tryGet(`pavelia/private-${key}.json`, await detect());
       if (!r || r.statusCode !== 200) return { data: null, etag: null };
       return { data: JSON.parse(await new Response(r.stream).text()), etag: r.blob.etag };
     },
     async writeVersioned(key, data, etag) {
       try {
         await blob.put(`pavelia/private-${key}.json`, JSON.stringify(data), {
-          access: 'public', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 60,
+          access: await detect(), addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 60,
           ...(etag ? { ifMatch: etag } : { allowOverwrite: false }),
         });
         return true;
       } catch (err) {
         if (err instanceof blob.BlobPreconditionFailedError || /exist|precondition/i.test(String(err && err.message))) return false;
-        throw friendly(err);
+        throw err;
       }
     },
     async saveImage(buffer, mimetype, ext) {
-      try {
-        const r = await blob.put(`pavelia/fotos/${Date.now()}${ext}`, buffer, {
-          access: 'public', addRandomSuffix: true, contentType: mimetype,
-        });
-        return r.url;
-      } catch (err) { throw friendly(err); }
+      const mode = await detect();
+      const r = await blob.put(`pavelia/fotos/${Date.now()}${ext}`, buffer, {
+        access: mode, addRandomSuffix: true, contentType: mimetype,
+      });
+      // Con almacenamiento privado, las fotos se muestran a través de la propia página
+      return mode === 'public' ? r.url : '/api/foto/' + r.pathname.slice('pavelia/fotos/'.length);
+    },
+    async readImage(name) {
+      const r = await tryGet('pavelia/fotos/' + name, await detect());
+      if (!r || r.statusCode !== 200) return null;
+      return { stream: r.stream, contentType: r.blob.contentType };
     },
   };
 }

@@ -129,6 +129,18 @@ function promoIsLive(p, tz) {
   return !(p.startDate && today < p.startDate) && !(p.endDate && today > p.endDate);
 }
 
+// Fotos guardadas en un almacenamiento privado
+app.get('/api/foto/:name', asyncH(async (req, res) => {
+  const name = req.params.name;
+  if (!store.readImage || !/^[\w.-]+$/.test(name)) return res.status(404).end();
+  const img = await store.readImage(name);
+  if (!img) return res.status(404).end();
+  res.set('Content-Type', /^image\//.test(img.contentType || '') ? img.contentType : 'application/octet-stream');
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  res.set('X-Content-Type-Options', 'nosniff');
+  require('stream').Readable.fromWeb(img.stream).pipe(res);
+}));
+
 app.get('/api/public', asyncH(async (req, res) => {
   const db = await getDb();
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10, stale-while-revalidate=60');
