@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23111'/><text x='32' y='46' font-family='Didot,Bodoni,Georgia,serif' font-size='40' fill='%23fff' text-anchor='middle'>P</text></svg>">
+  <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <meta name="apple-mobile-web-app-title" content="PAVELIA">
   <meta name="application-name" content="PAVELIA">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#f6efe8">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -45,8 +45,8 @@
         </button>
       </div>
       <a href="#" class="logo" aria-label="Inicio">
-        <span class="logo-name" data-setting="storeName">PAVELIA</span>
-        <span class="logo-tag" data-setting="tagline">Joyería</span>
+        <span class="logo-mark" aria-hidden="true"></span><span class="logo-sep" aria-hidden="true"></span><span class="logo-word" aria-hidden="true"></span>
+        <span class="sr-only" data-setting="storeName">PAVELIA</span>
       </a>
       <div class="header-side right">
         <a class="icon-btn" id="headerWhats" target="_blank" rel="noopener" aria-label="WhatsApp" hidden>
@@ -151,8 +151,9 @@
   <footer class="footer">
     <div class="footer-top">
       <div class="footer-brand">
-        <div class="logo logo-light">
-          <span class="logo-name" data-setting="storeName">PAVELIA</span>
+        <div class="logo logo-light logo-stack">
+          <span class="logo-mark" aria-hidden="true"></span><span class="logo-word" aria-hidden="true"></span>
+          <span class="sr-only" data-setting="storeName">PAVELIA</span>
           <span class="logo-tag" data-setting="tagline">Joyería</span>
         </div>
         <p id="footerText"></p>
@@ -225,7 +226,7 @@
   <!-- Estudio de diseño a medida -->
   <div class="studio" id="studio" hidden>
     <header class="studio-head">
-      <div class="studio-brand"><span data-setting="storeName">PAVELIA</span><small>Joyas a medida</small></div>
+      <div class="studio-brand"><span class="logo-mark" aria-hidden="true"></span><span class="logo-word" aria-hidden="true"></span><small>Joyas a medida</small></div>
       <div class="studio-actions">
         <button class="link-cta small" id="studioRestart" hidden>Nuevo diseño</button>
         <button class="icon-btn" id="studioClose" aria-label="Cerrar">
